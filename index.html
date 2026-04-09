@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>あなたの腸タイプ診断</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #e0f2f1 100%);
+      min-height: 100vh;
+      color: #2e7d32;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      text-align: center;
+      padding: 32px 0 24px;
+    }
+    .header .icon { font-size: 56px; margin-bottom: 12px; }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 900;
+      color: #1b5e20;
+      line-height: 1.3;
+    }
+    .header p {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #558b2f;
+    }
+
+    /* ===== PROGRESS ===== */
+    .progress-wrap {
+      margin-bottom: 20px;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #689f38;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 8px;
+      background: #c8e6c9;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #66bb6a, #43a047);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* ===== QUESTION CARD ===== */
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 4px 20px rgba(76, 175, 80, 0.15);
+      margin-bottom: 20px;
+    }
+    .question-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: #66bb6a;
+      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+    .question-text {
+      font-size: 17px;
+      font-weight: 700;
+      color: #1b5e20;
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    .choices { display: flex; flex-direction: column; gap: 10px; }
+    .choice-btn {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      background: #f1f8e9;
+      border: 2px solid #c5e1a5;
+      border-radius: 12px;
+      font-size: 14px;
+      color: #33691e;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      line-height: 1.4;
+    }
+    .choice-btn:hover {
+      background: #dcedc8;
+      border-color: #8bc34a;
+      transform: translateY(-1px);
+    }
+    .choice-btn:active { transform: translateY(0); }
+
+    /* ===== LOADING ===== */
+    .loading {
+      text-align: center;
+      padding: 60px 0;
+      display: none;
+    }
+    .loading .spinner {
+      font-size: 48px;
+      animation: spin 1s linear infinite;
+      display: block;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { font-size: 15px; color: #558b2f; }
+
+    /* ===== RESULT ===== */
+    .result { display: none; }
+    .result-hero {
+      background: linear-gradient(135deg, #2e7d32, #558b2f);
+      border-radius: 24px;
+      padding: 36px 24px;
+      text-align: center;
+      color: #fff;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 24px rgba(46, 125, 50, 0.3);
+    }
+    .result-icon { font-size: 72px; margin-bottom: 12px; }
+    .result-label {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      opacity: 0.8;
+      margin-bottom: 6px;
+    }
+    .result-type {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .result-catch {
+      font-size: 15px;
+      opacity: 0.9;
+      line-height: 1.5;
+    }
+
+    .result-section {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(76, 175, 80, 0.12);
+      margin-bottom: 16px;
+    }
+    .result-section h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #558b2f;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .result-section p {
+      font-size: 14px;
+      color: #37474f;
+      line-height: 1.8;
+    }
+
+    .care-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .care-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: #37474f;
+      line-height: 1.6;
+    }
+    .care-list li .badge {
+      background: #e8f5e9;
+      color: #2e7d32;
+      font-weight: 700;
+      font-size: 12px;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ===== CTA ===== */
+    .cta-btn {
+      display: block;
+      width: 100%;
+      padding: 18px;
+      /* TODO: リンク先URLを以下に設定してください */
+      background: linear-gradient(135deg, #43a047, #2e7d32);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 16px;
+      text-decoration: none;
+      box-shadow: 0 6px 20px rgba(46, 125, 50, 0.35);
+      transition: all 0.2s;
+      margin-bottom: 16px;
+    }
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(46, 125, 50, 0.45);
+    }
+
+    .retry-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: 2px solid #a5d6a7;
+      border-radius: 16px;
+      color: #388e3c;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .retry-btn:hover { background: #e8f5e9; }
+
+    .partner-note {
+      text-align: center;
+      font-size: 12px;
+      color: #81c784;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="icon">🌿</div>
+    <h1>あなたの腸タイプ診断</h1>
+    <p>8つの質問に答えて、あなたの腸タイプを知ろう！</p>
+  </div>
+
+  <!-- 進捗バー -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressText">1 / 8</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- 質問カード -->
+  <div class="card" id="questionCard">
+    <div class="question-num" id="questionNum">Q1</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="choices" id="choicesWrap"></div>
+  </div>
+
+  <!-- ローディング -->
+  <div class="loading" id="loading">
+    <span class="spinner">🌀</span>
+    <p>あなたの腸タイプを分析中…</p>
+  </div>
+
+  <!-- 結果 -->
+  <div class="result" id="result">
+    <div class="result-hero">
+      <div class="result-icon" id="resIcon"></div>
+      <div class="result-label">あなたの腸タイプは</div>
+      <div class="result-type" id="resType"></div>
+      <div class="result-catch" id="resCatch"></div>
+    </div>
+
+    <div class="result-section">
+      <h3>🔍 タイプの特徴</h3>
+      <p id="resDesc"></p>
+    </div>
+
+    <div class="result-section">
+      <h3>💡 今すぐできるケアアドバイス</h3>
+      <ul class="care-list" id="resCare"></ul>
+    </div>
+
+    <!-- CTAボタン -->
+    <!--
+      ★ リンク先URL設定箇所
+      以下の href="YOUR_URL_HERE" の部分を、
+      実際の腸内フローラ検査ページのURLに変更してください。
+      例: href="https://example.com/flora-test"
+    -->
+    <a class="cta-btn" href="YOUR_URL_HERE" id="ctaBtn" target="_blank" rel="noopener">
+      🔬 腸内フローラ検査を見てみる
+    </a>
+
+    <button class="retry-btn" onclick="restart()">🔄 もう一度診断する</button>
+    <p class="partner-note" id="partnerNote"></p>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 質問データ
+// A = フローラ優等生 / B = ストレス過敏腸
+// C = のんびり停滞腸 / D = バランス崩壊腸
+// ============================================================
+const QUESTIONS = [
+  {
+    text: "毎日のお通じはどのくらいの頻度ですか？",
+    choices: [
+      { label: "毎日、スッキリ出る", type: "A" },
+      { label: "毎日あるが、すっきりしないことが多い", type: "B" },
+      { label: "2〜3日に1回くらい", type: "C" },
+      { label: "バラバラで安定しない", type: "D" },
+    ]
+  },
+  {
+    text: "便の状態はどれに近いですか？",
+    choices: [
+      { label: "バナナ状でやわらかくスムーズ", type: "A" },
+      { label: "細い・コロコロしている", type: "B" },
+      { label: "かたくて出しにくい", type: "C" },
+      { label: "下痢と便秘を繰り返す", type: "D" },
+    ]
+  },
+  {
+    text: "お腹が張ったり、ガスが多いと感じますか？",
+    choices: [
+      { label: "ほとんどない", type: "A" },
+      { label: "緊張したときや食後に張りやすい", type: "B" },
+      { label: "慢性的にぽっこりしている", type: "C" },
+      { label: "食事内容によって大きく変わる", type: "D" },
+    ]
+  },
+  {
+    text: "食生活はどれに最も近いですか？",
+    choices: [
+      { label: "野菜・発酵食品をよく食べる", type: "A" },
+      { label: "不規則で食べるものもバラバラ", type: "B" },
+      { label: "脂っこいもの・甘いものが多い", type: "C" },
+      { label: "加工食品・外食が中心", type: "D" },
+    ]
+  },
+  {
+    text: "ストレスや緊張を感じやすいですか？",
+    choices: [
+      { label: "あまり気にならない", type: "A" },
+      { label: "かなり感じやすいほうだ", type: "B" },
+      { label: "のんびりしていてあまり感じない", type: "C" },
+      { label: "不規則な生活でストレスが蓄積しがち", type: "D" },
+    ]
+  },
+  {
+    text: "睡眠の状態はどれですか？",
+    choices: [
+      { label: "ほぼ毎日ぐっすり眠れる", type: "A" },
+      { label: "眠りが浅く夜中に目が覚めることがある", type: "B" },
+      { label: "よく眠れるが寝すぎてしまうことも", type: "C" },
+      { label: "就寝時間が不規則で睡眠不足気味", type: "D" },
+    ]
+  },
+  {
+    text: "肌の調子はどうですか？",
+    choices: [
+      { label: "ツヤがありトラブルが少ない", type: "A" },
+      { label: "ストレス時にニキビや肌荒れが出る", type: "B" },
+      { label: "くすみや乾燥が気になる", type: "C" },
+      { label: "不規則にトラブルが起きる", type: "D" },
+    ]
+  },
+  {
+    text: "運動習慣はありますか？",
+    choices: [
+      { label: "週3回以上、定期的に運動する", type: "A" },
+      { label: "やりたいが忙しくてなかなかできない", type: "B" },
+      { label: "あまり体を動かさない", type: "C" },
+      { label: "たまにしかしない", type: "D" },
+    ]
+  },
+];
+
+// ============================================================
+// タイプ定義
+// ============================================================
+const TYPES = {
+  A: {
+    name: "フローラ優等生",
+    icon: "🌸",
+    catch: "腸内環境のバランスが整った理想的なタイプです",
+    desc: "腸内フローラのバランスが非常に良い状態です。善玉菌が優位に働き、毎日スムーズなお通じと良好な腸のコンディションを保てています。肌や免疫力にも良い影響が出やすく、全体的な健康状態も安定しています。このまま生活習慣を維持することが大切です。",
+    care: [
+      "今の食生活・運動習慣を継続し、腸内環境をキープしましょう",
+      "ヨーグルトや納豆など発酵食品を引き続き毎日取り入れましょう",
+      "定期的に腸内フローラの状態をチェックして現状把握を続けましょう",
+    ]
+  },
+  B: {
+    name: "ストレス過敏腸",
+    icon: "😣",
+    catch: "ストレスが腸に直結しやすいデリケートなタイプです",
+    desc: "精神的なストレスや緊張が腸の働きに大きく影響しやすいタイプです。お腹の張りや便秘・下痢の繰り返しなど、腸の不調が心理状態と密接に連動しています。腸と脳は「腸脳相関」で繋がっているため、リラックスの習慣がとても重要です。自律神経を整えることが腸の改善への近道です。",
+    care: [
+      "深呼吸・ストレッチなどでリラックスする時間を毎日5分でも作りましょう",
+      "食事はゆっくり噛んで副交感神経を優位にする「ゆったり食べ」を意識しましょう",
+      "腸内フローラの検査でご自身の菌バランスを把握し、対策を立てましょう",
+    ]
+  },
+  C: {
+    name: "のんびり停滞腸",
+    icon: "🐢",
+    catch: "腸の動きがゆっくりで、老廃物が溜まりやすいタイプです",
+    desc: "腸のぜん動運動が弱く、消化・排泄のスピードが遅いタイプです。便秘気味でぽっこりお腹やくすみ・疲れやすさが出やすく、老廃物が腸内に停滞しがちです。食物繊維・水分の摂取と適度な運動で腸を動かすことが最優先。善玉菌を増やすアプローチも有効です。",
+    care: [
+      "朝起きたらコップ1杯の水を飲み、腸を目覚めさせるルーティンを作りましょう",
+      "食物繊維（野菜・海藻・きのこ）とオリゴ糖を意識的に増やしましょう",
+      "ウォーキングや腸マッサージで物理的に腸を動かす習慣をつけましょう",
+    ]
+  },
+  D: {
+    name: "バランス崩壊腸",
+    icon: "⚡",
+    catch: "腸内環境が乱れがちで、今すぐケアが必要なタイプです",
+    desc: "食生活の乱れ・睡眠不足・運動不足が重なり、腸内フローラのバランスが大きく崩れている状態です。下痢と便秘の繰り返し、肌荒れ、免疫力の低下など多方面に影響が出やすい時期です。まずは生活リズムを整えることを最優先に、腸内環境のリセットを図りましょう。",
+    care: [
+      "就寝・起床・食事の時間を毎日一定にして体内時計を整えましょう",
+      "加工食品・アルコールを減らし、発酵食品（みそ汁・ぬか漬け）を毎日摂りましょう",
+      "腸内フローラ検査で現状を数値化し、自分に合ったケアを見つけましょう",
+    ]
+  },
+};
+
+// ============================================================
+// アプリケーションロジック
+// ============================================================
+let current = 0;
+let scores = { A: 0, B: 0, C: 0, D: 0 };
+const partner = new URLSearchParams(location.search).get("partner") || null;
+
+function renderQuestion() {
+  const q = QUESTIONS[current];
+  document.getElementById("questionNum").textContent = `Q${current + 1}`;
+  document.getElementById("questionText").textContent = q.text;
+
+  const wrap = document.getElementById("choicesWrap");
+  wrap.innerHTML = "";
+  q.choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = c.label;
+    btn.addEventListener("click", () => answer(c.type));
+    wrap.appendChild(btn);
+  });
+
+  // 進捗更新
+  const pct = Math.round((current / QUESTIONS.length) * 100);
+  document.getElementById("progressText").textContent = `${current + 1} / ${QUESTIONS.length}`;
+  document.getElementById("progressPct").textContent = pct + "%";
+  document.getElementById("progressFill").style.width = pct + "%";
+}
+
+function answer(type) {
+  scores[type]++;
+  current++;
+  if (current < QUESTIONS.length) {
+    renderQuestion();
+  } else {
+    showLoading();
+  }
+}
+
+function showLoading() {
+  document.getElementById("questionCard").style.display = "none";
+  document.getElementById("progressWrap").style.display = "none";
+  document.getElementById("loading").style.display = "block";
+  setTimeout(showResult, 1800);
+}
+
+function showResult() {
+  document.getElementById("loading").style.display = "none";
+
+  // 最高スコアのタイプを決定（同点の場合は A > B > C > D の優先順）
+  const winner = ["A","B","C","D"].reduce((a, b) => scores[a] >= scores[b] ? a : b);
+  const t = TYPES[winner];
+
+  document.getElementById("resIcon").textContent = t.icon;
+  document.getElementById("resType").textContent = t.name;
+  document.getElementById("resCatch").textContent = t.catch;
+  document.getElementById("resDesc").textContent = t.desc;
+
+  const careList = document.getElementById("resCare");
+  careList.innerHTML = "";
+  t.care.forEach((item, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="badge">${i + 1}</span><span>${item}</span>`;
+    careList.appendChild(li);
+  });
+
+  // パートナー表示
+  if (partner) {
+    document.getElementById("partnerNote").textContent =
+      `この診断は ${decodeURIComponent(partner)} さんからのご案内です`;
+
+    // CTAにパートナーパラメータを付与
+    const ctaBtn = document.getElementById("ctaBtn");
+    const baseHref = ctaBtn.getAttribute("href");
+    if (baseHref && baseHref !== "YOUR_URL_HERE") {
+      const sep = baseHref.includes("?") ? "&" : "?";
+      ctaBtn.href = baseHref + sep + "partner=" + encodeURIComponent(partner);
+    }
+  }
+
+  document.getElementById("result").style.display = "block";
+}
+
+function restart() {
+  current = 0;
+  scores = { A: 0, B: 0, C: 0, D: 0 };
+  document.getElementById("result").style.display = "none";
+  document.getElementById("progressWrap").style.display = "block";
+  document.getElementById("questionCard").style.display = "block";
+  renderQuestion();
+}
+
+// 初期表示
+renderQuestion();
+</script>
+</body>
+</html>
